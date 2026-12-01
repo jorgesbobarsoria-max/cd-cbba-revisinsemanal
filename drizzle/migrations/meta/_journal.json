@@ -36,6 +36,13 @@
       "when": 1795308604035,
       "tag": "0004_restrict_has_role_to_self",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796156684273,
+      "tag": "0005_accesos_por_modulo",
+      "breakpoints": true
     }
   ]
 }

@@ -11,10 +11,9 @@ import {
   setUserActive,
   deleteUser,
   resetUserPassword,
-  setUserSitios,
   updateUserDetails,
 } from "@/lib/admin.functions";
-import { CIUDADES } from "@/lib/sitios";
+import { AccesosEditor } from "@/components/accesos-editor";
 import { toast } from "sonner";
 import { UserPlus, Shield, Loader2, Trash2, KeyRound, Ban, Check, Users, Eye, EyeOff, Wand2, MapPin, Pencil } from "lucide-react";
 import { friendlyDbError } from "@/lib/friendly-errors";
@@ -69,7 +68,6 @@ function AdminPage() {
   const setActiveFn = useServerFn(setUserActive);
   const deleteFn = useServerFn(deleteUser);
   const resetPwFn = useServerFn(resetUserPassword);
-  const setSitiosFn = useServerFn(setUserSitios);
   const updateDetailsFn = useServerFn(updateUserDetails);
 
   useEffect(() => {
@@ -151,20 +149,6 @@ function AdminPage() {
       await qc.invalidateQueries({ queryKey: ["admin-users"] });
     } catch (err) { toast.error(friendlyDbError(err)); }
     finally { setBusy(false); }
-  };
-
-  const toggleSitio = async (u: { id: string; sitios: string[] }, ciudad: string) => {
-    const actuales = u.sitios ?? [];
-    const sitios = actuales.includes(ciudad)
-      ? actuales.filter((c) => c !== ciudad)
-      : [...actuales, ciudad];
-    try {
-      await setSitiosFn({ data: { user_id: u.id, sitios } });
-      toast.success("Sitios actualizados");
-      qc.invalidateQueries({ queryKey: ["admin-users"] });
-    } catch (err) {
-      toast.error(friendlyDbError(err));
-    }
   };
 
   const toggleActive = async (userId: string, is_active: boolean) => {
@@ -293,41 +277,19 @@ function AdminPage() {
 
                 <div className="pt-2 border-t border-border/40 mb-2">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1">
-                    <MapPin className="size-3" /> Sitios con permiso de registro
+                    <MapPin className="size-3" /> Accesos de visibilidad y edición
                   </p>
                   {primaryRole === "admin" ? (
                     <p className="text-[11px] text-muted-foreground">
-                      Administrador: puede registrar en todos los sitios.
-                    </p>
-                  ) : primaryRole === "viewer" ? (
-                    <p className="text-[11px] text-muted-foreground">
-                      Consulta: solo lectura, ve todos los sitios.
+                      Administrador: acceso total a todos los sitios y secciones.
                     </p>
                   ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {CIUDADES.map((c) => {
-                        const on = (u.sitios ?? []).includes(c);
-                        return (
-                          <button
-                            key={c}
-                            onClick={() => toggleSitio(u, c)}
-                            className={`min-h-9 px-3 rounded-lg text-[11px] font-semibold border transition ${
-                              on
-                                ? "bg-primary/15 text-primary border-primary/40"
-                                : "bg-secondary text-muted-foreground border-border"
-                            }`}
-                          >
-                            {on ? <Check className="inline size-3 mr-1 -mt-0.5" /> : null}
-                            {c}
-                          </button>
-                        );
-                      })}
-                      {(u.sitios ?? []).length === 0 && (
-                        <span className="text-[11px] text-warn self-center">
-                          Sin sitios asignados: no podrá registrar datos.
-                        </span>
-                      )}
-                    </div>
+                    <AccesosEditor
+                      userId={u.id}
+                      nombre={u.full_name || u.email}
+                      accesos={u.accesos ?? []}
+                      onSaved={() => qc.invalidateQueries({ queryKey: ["admin-users"] })}
+                    />
                   )}
                 </div>
 

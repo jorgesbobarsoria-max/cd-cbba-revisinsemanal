@@ -657,6 +657,40 @@ export type Database = {
           },
         ]
       }
+      user_accesos: {
+        Row: {
+          ciudad: string
+          confirmado_en: string
+          confirmado_por: string | null
+          id: string
+          modulo: string
+          puede_editar: boolean
+          puede_ver: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ciudad: string
+          confirmado_en?: string
+          confirmado_por?: string | null
+          id?: string
+          modulo: string
+          puede_editar?: boolean
+          puede_ver?: boolean
+          user_id: string
+        }
+        Update: {
+          ciudad?: string
+          confirmado_en?: string
+          confirmado_por?: string | null
+          id?: string
+          modulo?: string
+          puede_editar?: boolean
+          puede_ver?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -734,6 +768,10 @@ export type Database = {
         Returns: undefined
       }
       puede_escribir_sitio: { Args: { _ciudad: string }; Returns: boolean }
+      tiene_acceso: {
+        Args: { _ciudad: string; _editar: boolean; _modulo: string }
+        Returns: boolean
+      }
       user_owns_evidencia_parent: {
         Args: { _inspeccion_id: string; _mantenimiento_id: string }
         Returns: boolean

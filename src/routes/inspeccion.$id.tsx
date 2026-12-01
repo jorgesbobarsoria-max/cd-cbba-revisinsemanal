@@ -48,11 +48,11 @@ const iconCat: Record<string, React.ElementType> = {
 function InspeccionPage() {
   const { id } = Route.useParams();
   const nav = useNavigate();
-  const { user, loading: authLoading, permisos } = useProfile();
+  const { user, loading: authLoading, permisos, puede } = useProfile();
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [puntos, setPuntos] = useState<Punto[]>([]);
   const [items, setItems] = useState<Record<number, Item>>({});
-  const [insp, setInsp] = useState<{ fecha: string; semana: number; tecnico: string | null; turno: string | null; estado: string; user_id?: string } | null>(null);
+  const [insp, setInsp] = useState<{ fecha: string; semana: number; tecnico: string | null; turno: string | null; estado: string; user_id?: string; ciudad?: string } | null>(null);
   const [standby, setStandby] = useState<Set<string>>(new Set());
   const [cab, setCab] = useState<Record<string, string>>({});
   const directorioFn = useServerFn(listarResponsables);
@@ -71,9 +71,10 @@ function InspeccionPage() {
 
   // El técnico dueño del registro (o un administrador) puede reabrir una revisión finalizada.
   const esPropietario = !!user && !!insp?.user_id && insp.user_id === user.id;
-  const puedeReabrir = permisos.puedeEditarFinalizado || (permisos.puedeCapturar && esPropietario);
+  const puedeEditarRevision = !!insp && puede("revision", "editar", insp.ciudad ?? "Cochabamba");
+  const puedeReabrir = permisos.puedeEditarFinalizado || (puedeEditarRevision && esPropietario);
   const finalizado = insp?.estado === "finalizado";
-  const soloLectura = !permisos.puedeCapturar || finalizado;
+  const soloLectura = !puedeEditarRevision || finalizado;
 
   const reabrir = async () => {
     const { error } = await supabase.from("inspecciones").update({ estado: "en_progreso" }).eq("id", id);

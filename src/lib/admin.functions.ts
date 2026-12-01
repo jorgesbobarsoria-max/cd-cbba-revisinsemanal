@@ -55,7 +55,17 @@ export const listUsers = createServerFn({ method: "GET" })
       };
     });
 
+    const { data: accesosRows, error: acErr } = await supabaseAdmin
+      .from("user_accesos")
+      .select("user_id, ciudad, modulo, puede_ver, puede_editar");
+    if (acErr) throw new Error(acErr.message);
+    const accesosByUser: Record<string, Array<{ ciudad: string; modulo: string; puede_ver: boolean; puede_editar: boolean }>> = {};
+    (accesosRows ?? []).forEach((r) => {
+      (accesosByUser[r.user_id] ??= []).push({ ciudad: r.ciudad, modulo: r.modulo, puede_ver: r.puede_ver, puede_editar: r.puede_editar });
+    });
+
     return (profiles ?? []).map((p) => ({
+      accesos: accesosByUser[p.id] ?? [],
       id: p.id,
       email: p.email,
       full_name: p.full_name,
@@ -306,5 +316,41 @@ export const markPasswordChanged = createServerFn({ method: "POST" })
       .update({ must_change_password: false })
       .eq("id", context.userId);
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const setUserAccesos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        user_id: z.string().uuid(),
+        accesos: z
+          .array(
+            z.object({
+              ciudad: z.string().trim().min(1).max(80),
+              modulo: z.enum(["revision", "mantenimiento", "historial"]),
+              puede_ver: z.boolean(),
+              puede_editar: z.boolean(),
+            }),
+          )
+          .max(100),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context);
+    const { normalizarAccesos } = await import("@/lib/accesos");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const filas = normalizarAccesos(data.accesos).map((a) => ({
+      ...a,
+      user_id: data.user_id,
+      confirmado_por: context.userId,
+      confirmado_en: new Date().toISOString(),
+    }));
+    if (filas.length > 0) {
+      const { error } = await supabaseAdmin.from("user_accesos").upsert(filas, { onConflict: "user_id,ciudad,modulo" });
+      if (error) throw new Error("No se pudieron guardar los accesos");
+    }
     return { ok: true };
   });

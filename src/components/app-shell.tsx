@@ -17,7 +17,7 @@ const baseItems = [
 export function AppShell({ children, title }: { children: React.ReactNode; title?: string }) {
   const loc = useLocation();
   const nav = useNavigate();
-  const { isAdmin, mustChangePassword, loading, user, etiquetaRol, permisos } = useProfile();
+  const { isAdmin, mustChangePassword, loading, user, etiquetaRol, permisos, puede } = useProfile();
 
   // Forzar cambio de contraseña en el primer inicio de sesión
   useEffect(() => {
@@ -28,7 +28,13 @@ export function AppShell({ children, title }: { children: React.ReactNode; title
   }, [mustChangePassword, loading, user, loc.pathname, nav]);
 
   const items = [
-    ...baseItems.filter((it) => it.to !== "/diagnostico" || isAdmin),
+    ...baseItems.filter((it) => {
+      if (it.to === "/diagnostico") return isAdmin;
+      if (loading) return true;
+      if (it.to === "/mantenimiento") return puede("mantenimiento", "ver");
+      if (it.to === "/historial") return puede("historial", "ver");
+      return true;
+    }),
     ...(isAdmin ? [{ to: "/admin", icon: Shield, label: "Admin", accessibleLabel: "Administración de usuarios" }] : []),
   ];
 

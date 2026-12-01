@@ -46,7 +46,7 @@ function getWeekNumber(d: Date) {
   return Math.ceil(((+date - +yearStart) / 86400000 + 1) / 7);
 }
 
-import { CIUDADES, puedeEscribirEnSitio } from "@/lib/sitios";
+import { CIUDADES } from "@/lib/sitios";
 import { useProfile } from "@/hooks/use-profile";
 
 const COLORS = {
@@ -71,11 +71,8 @@ function HomePage() {
   const [humedadAbierta, setHumedadAbierta] = useState(false);
   const [standby, setStandby] = useState<string[]>([]);
   const [ciudad, setCiudad] = useState<string>(CIUDADES[0]);
-  const { permisos, sitios } = useProfile();
-  const puedeRegistrar = puedeEscribirEnSitio(
-    { esAdmin: permisos.esAdmin, esTecnico: permisos.esTecnico, sitios },
-    ciudad,
-  );
+  const { puede } = useProfile();
+  const puedeRegistrar = puede("revision", "editar", ciudad);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [user, loading, nav]);
 
