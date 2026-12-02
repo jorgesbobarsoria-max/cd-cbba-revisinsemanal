@@ -329,6 +329,7 @@ function InspeccionPage() {
           </div>
           <span className={`text-[10px] px-2 py-1 rounded-full uppercase tracking-wider font-semibold ${insp?.estado === "finalizado" ? "bg-ok/15 text-ok" : "bg-warn/15 text-warn"}`}>{insp?.estado}</span>
         </div>
+        {permisos.esAdmin && insp && <EditarFechaSemana id={id} fecha={insp.fecha} semana={insp.semana} onSaved={(f, w) => setInsp(i => i ? { ...i, fecha: f, semana: w } : i)} />}
         <input
           aria-label="Técnico responsable"
           placeholder="Técnico responsable"
@@ -759,5 +760,39 @@ function InspeccionPage() {
 
 
     </AppShell>
+  );
+}
+
+function EditarFechaSemana({ id, fecha, semana, onSaved }: { id: string; fecha: string; semana: number; onSaved: (f: string, w: number) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [f, setF] = useState(fecha);
+  const [w, setW] = useState(String(semana));
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => { setF(fecha); setW(String(semana)); }, [fecha, semana]);
+  const guardar = async () => {
+    const n = Number(w);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) { toast.error("Indica una fecha válida"); return; }
+    if (!Number.isInteger(n) || n < 1 || n > 53) { toast.error("La semana debe estar entre 1 y 53"); return; }
+    setGuardando(true);
+    const { data, error } = await supabase.from("inspecciones").update({ fecha: f, semana: n }).eq("id", id).select("id");
+    setGuardando(false);
+    if (error || !data?.length) { toast.error("No se pudo actualizar la fecha y semana"); return; }
+    onSaved(f, n); setAbierto(false);
+    toast.success("Fecha y semana actualizadas");
+  };
+  if (!abierto) return (
+    <button type="button" onClick={() => setAbierto(true)} className="mt-2 text-xs font-semibold text-primary underline">Editar fecha y semana (admin)</button>
+  );
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-2">
+      <label className="text-[11px] text-muted-foreground">Fecha de registro
+        <input type="date" value={f} onChange={e => setF(e.target.value)} className="mt-1 w-full bg-surface-1 border border-border rounded-lg px-2 h-10 text-sm text-foreground" />
+      </label>
+      <label className="text-[11px] text-muted-foreground">Número de semana
+        <input type="number" min={1} max={53} value={w} onChange={e => setW(e.target.value)} className="mt-1 w-full bg-surface-1 border border-border rounded-lg px-2 h-10 text-sm text-foreground" />
+      </label>
+      <button type="button" onClick={() => setAbierto(false)} className="h-10 rounded-lg border border-border text-xs">Cancelar</button>
+      <button type="button" disabled={guardando} onClick={guardar} className="h-10 rounded-lg bg-primary text-primary-foreground text-xs font-semibold">{guardando ? "Guardando…" : "Guardar"}</button>
+    </div>
   );
 }
